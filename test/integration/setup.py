@@ -9,7 +9,7 @@ from kong_client import KongClient
 
 local_ip      = os.getenv("IP", default="")
 host          = "localhost"
-env_file_path = ".env"
+env_file_path = os.getenv("INTEGRATION_PATH", default=".") + "/.env"
 
 Config = namedtuple("Config", [
     "keycloak_endpoint",
@@ -41,7 +41,7 @@ def get_env_vars():
 
 def get_config(env):
     keycloak_url   = "http://{}:{}".format(host, env["KEYCLOAK_PORT"])
-    discovery_path = "/auth/realms/master/.well-known/openid-configuration"
+    discovery_path = "/realms/master/.well-known/openid-configuration"
 
     return Config(
         keycloak_endpoint = keycloak_url,
@@ -49,7 +49,7 @@ def get_config(env):
         keycloak_admin    = env["KEYCLOAK_USER"],
         keycloak_password = env["KEYCLOAK_PW"],
         client_id         = "kong",
-        client_secret     = "secret",
+        client_secret     = "GVBWScAKIWuEr2UjAYI6UcBwfvAu6VeS",
         # Set host to local IP address so requests from Kong to Keycloak can make it
         # out of the container
         discovery         = "http://{}:{}{}".format(local_ip, env["KEYCLOAK_PORT"], discovery_path),
@@ -77,7 +77,7 @@ if __name__ == '__main__':
 
     print("Configuring Kong services, routes, and plugins for testing")
     kong_client.delete_service("httpbin")
-    kong_client.create_service("httpbin", "http://httpbin.org")
+    kong_client.create_service("httpbin", "http://httpbin")
     kong_client.create_route("httpbin", ["/httpbin"])
     kong_client.create_plugin("oidc", "httpbin", {
         "client_id":     config.client_id,

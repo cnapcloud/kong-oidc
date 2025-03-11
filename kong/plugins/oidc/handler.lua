@@ -5,7 +5,8 @@ local OidcHandler = {
 local utils = require("kong.plugins.oidc.utils")
 local filter = require("kong.plugins.oidc.filter")
 local session = require("kong.plugins.oidc.session")
-
+local resty_session = require("resty.session")
+  
 
 function OidcHandler:access(config)
   local oidcConfig = utils.get_options(config, ngx)
@@ -13,6 +14,7 @@ function OidcHandler:access(config)
   -- partial support for plugin chaining: allow skipping requests, where higher priority
   -- plugin has already set the credentials. The 'config.anomyous' approach to define
   -- "and/or" relationship between auth plugins is not utilized
+
   if oidcConfig.skip_already_auth_requests and kong.client.get_credential() then
     ngx.log(ngx.DEBUG, "OidcHandler ignoring already auth request: " .. ngx.var.request_uri)
     return
@@ -20,6 +22,8 @@ function OidcHandler:access(config)
 
   if filter.shouldProcessRequest(oidcConfig) then
     session.configure(config)
+    config = utils.resty_session_config()
+    resty_session.init(config)
     handle(oidcConfig)
   else
     ngx.log(ngx.DEBUG, "OidcHandler ignoring request, path: " .. ngx.var.request_uri)
@@ -29,7 +33,7 @@ function OidcHandler:access(config)
 end
 
 function handle(oidcConfig)
-  local response
+  local response, enc_id_token
 
   if oidcConfig.bearer_jwt_auth_enable then
     response = verify_bearer_jwt(oidcConfig)
@@ -55,9 +59,9 @@ function handle(oidcConfig)
       end
     end
   end
-
+   
   if response == nil then
-    response = make_oidc(oidcConfig)
+    response, enc_id_token = make_oidc(oidcConfig)
     if response then
       if response.user or response.id_token then
         -- is there any scenario where lua-resty-openidc would not provide id_token?
@@ -79,7 +83,8 @@ function handle(oidcConfig)
       end
       if (not oidcConfig.disable_id_token_header
           and response.id_token) then
-        utils.injectIDToken(response.id_token, oidcConfig.id_token_header_name)
+        local id_token = enc_id_token or response.id_token
+        utils.injectIDToken(id_token, oidcConfig.id_token_header_name)
       end
     end
   end
@@ -92,7 +97,8 @@ function make_oidc(oidcConfig)
     -- constant for resty.oidc library
     unauth_action = "deny"
   end
-  local res, err = require("resty.openidc").authenticate(oidcConfig, ngx.var.request_uri, unauth_action)
+  local res, err, target_url, session = require("resty.openidc").authenticate(oidcConfig, ngx.var.request_uri, unauth_action)
+  local enc_id_token = session:get("enc_id_token")
 
   if err then
     if err == 'unauthorized request' then
@@ -105,7 +111,8 @@ function make_oidc(oidcConfig)
       return kong.response.error(ngx.HTTP_INTERNAL_SERVER_ERROR)
     end
   end
-  return res
+
+  return res, enc_id_token
 end
 
 function introspect(oidcConfig)

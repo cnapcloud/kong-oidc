@@ -1,4 +1,3 @@
 #!/bin/bash
-. .env
-
-docker-compose -f ${INTEGRATION_PATH}/docker-compose.yml down
+export INTEGRATION_PATH=./test/integration
+docker-compose -f $INTEGRATION_PATH/docker-compose.yml down

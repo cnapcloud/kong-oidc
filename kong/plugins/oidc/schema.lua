@@ -134,14 +134,14 @@ return {
           {
             logout_path = {
               type = "string",
-              required = false,
+              required = true,
               default = "/logout"
             }
           },
           {
             redirect_after_logout_uri = {
               type = "string",
-              required = false,
+              required = true,
               default = "/"
             }
           },
@@ -229,7 +229,7 @@ return {
             revoke_tokens_on_logout = {
               type = "string",
               required = false,
-              default = "no"
+              default = "yes"
             }
           },
           {
@@ -305,7 +305,26 @@ return {
               type = "string",
               required = false
             }
-          }
+          },
+          -- 세션 관련 필드 추가
+          {
+            idletime = {
+              type = "number",
+              default = 900,   -- 15분
+            }
+          },
+          {
+            lifetime = {
+              type = "number",
+              default = 3600,  -- 1시간
+            }
+          },
+          {
+            renew = {
+              type = "number",
+              default = 600,   -- 10분
+            }
+          }      
         }
       }
     }

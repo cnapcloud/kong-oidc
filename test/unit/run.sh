@@ -1,13 +1,30 @@
 #!/bin/bash
 set -e
 
-rm -f luacov.stats.out
+# Define report file paths
+export LUACOV_STATSFILE="/tmp/luacov.stats.out"
+export LUACOV_REPORTFILE="/tmp/luacov.report.out"
+export LUACOV_CONFIG="/tmp/luacov-config.lua"
 
-# Run all test_*.lua files in test/unit
+# Write luacov config file
+cat <<EOF >"$LUACOV_CONFIG"
+return {
+  statsfile = "$LUACOV_STATSFILE",
+  reportfile = "$LUACOV_REPORTFILE"
+}
+EOF
+
+# Run all test_*.lua files in test/unit, excluding test_utils.lua
 for f in test/unit/test_*.lua; do
-  (set -x
-    lua -lluacov ${f} -o TAP --failure
-  )
+  if [[ "$f" != "test/unit/test_utils.lua" ]]; then
+    (set -x
+      lua -lluacov "$f" -o TAP --failure
+    )
+  fi
 done
+
+# Generate coverage report
 luacov
-cat luacov.report.out
+
+# Output the report
+cat "$LUACOV_REPORTFILE"

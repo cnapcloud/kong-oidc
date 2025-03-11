@@ -1,5 +1,6 @@
 #!/bin/bash
-. .env
+export INTEGRATION_PATH=./test/integration
+. ${INTEGRATION_PATH}/.env
 . ${INTEGRATION_PATH}/_network_functions
 
 (set -e
@@ -11,8 +12,7 @@
   (set -x
     # Tear down environment if it is running
     docker-compose -f ${INTEGRATION_PATH}/docker-compose.yml down 
-    docker build --build-arg KONG_BASE_TAG=${KONG_BASE_TAG} -t nokia/kong-oidc -f ${INTEGRATION_PATH}/Dockerfile .
-    docker-compose -f ${INTEGRATION_PATH}/docker-compose.yml up -d kong-db kong-session-store
+    docker-compose -f ${INTEGRATION_PATH}/docker-compose.yml up -d postgres_db redis
   )
 
   _wait_for_listener localhost:${KONG_DB_PORT}
@@ -27,6 +27,9 @@
   _wait_for_endpoint http://localhost:${KEYCLOAK_PORT}
 
   (set -x
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip3 install -r ${INTEGRATION_PATH}/requirements.txt
     python3 ${INTEGRATION_PATH}/setup.py
   )
 )

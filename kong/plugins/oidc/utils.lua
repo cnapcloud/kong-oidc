@@ -45,6 +45,12 @@ function M.get_redirect_uri(ngx)
 end
 
 function M.get_options(config, ngx)
+  local service = kong.router.get_service()
+  local service_id = service and service.id or "default_service"
+  local plugin_name = config.plugin_name or "oidc"
+  local session_name = service_id .. "_" .. plugin_name .. "_session"
+  kong.log.info("openresty session_name: " .. session_name)
+
   return {
     client_id = config.client_id,
     client_secret = config.client_secret,
@@ -87,7 +93,23 @@ function M.get_options(config, ngx)
     proxy_opts = {
       http_proxy  = config.http_proxy,
       https_proxy = config.https_proxy
-    }
+    },
+    discovery_cache_size = os.getenv("KONG_X_OIDC_CACHE_DISCOVERY_SIZE") or "128k",
+    jwks_cache_size = os.getenv("KONG_X_OIDC_CACHE_JWKS_SIZE") or "128k",
+    introspection_cache_size = os.getenv("KONG_X_OIDC_CACHE_INTROSPECTION_SIZE") or "128k",
+    persist_id_token = true,
+    store_enc_id_token = true,
+    session = {
+      cookie_name = session_name,                   -- 세션 쿠키 이름
+      idling_timeout = config.idletime or 900,      -- 비활성 세션 시간 (초)
+      rolling_timeout = config.lifetime or 3600,    -- 갱신 시간 (초)
+      absolute_timeout = config.absolute or 86400,  -- 절대 만료 시간 (초)
+    },
+    lifecycle = {
+          on_logout = function(session)
+              return nil
+          end
+      }, 
   }
 end
 
@@ -142,10 +164,10 @@ function M.injectAccessToken(accessToken, headerName, bearerToken)
   kong.service.request.set_header(headerName, token)
 end
 
-function M.injectIDToken(idToken, headerName)
-  ngx.log(ngx.DEBUG, "Injecting " .. headerName)
-  local tokenStr = cjson.encode(idToken)
-  kong.service.request.set_header(headerName, ngx.encode_base64(tokenStr))
+function M.injectIDToken(IdToken, headerName)
+    ngx.log(ngx.DEBUG, "Injecting " .. headerName)
+    local token = type(IdToken) == "table" and ngx.encode_base64(cjson.encode(IdToken)) or IdToken
+    kong.service.request.set_header(headerName, token)
 end
 
 function M.setCredentials(user)
@@ -226,5 +248,98 @@ function M.has_common_item(t1, t2)
   end
   return false
 end
+
+function M.resty_session_config()
+  local storage_type = ngx.var.session_storage or "cookie"
+
+  local config = {
+    audience = "kong",
+    storage = storage_type,
+    name = ngx.var.session_name or "oidc_session",
+    compressor = ngx.var.session_compressor or "none",
+    secret = ngx.var.session_secret or "",
+  }
+
+  local storage_configs = {
+    redis = function()
+      return {
+        redis = {
+          host = ngx.var.session_redis_host or "localhost",
+          port = tonumber(ngx.var.session_redis_port) or 6379,
+          database = tonumber(ngx.var.session_redis_database) or 0,
+          password = ngx.var.session_redis_password or "password",
+          prefix = ngx.var.session_redis_prefix or "kong_sessions",
+          uselocking = (ngx.var.session_redis_uselocking or "false") == "true",
+          connect_timeout = tonumber(ngx.var.session_redis_connect_timeout) or 3000,
+          send_timeout = tonumber(ngx.var.session_redis_send_timeout) or 3000,
+          read_timeout = tonumber(ngx.var.session_redis_read_timeout) or 3000,
+          pool_size = tonumber(ngx.var.session_redis_pool_size) or 30,
+          pool_timeout = tonumber(ngx.var.session_redis_pool_timeout) or 3000,
+        }
+      }
+    end,
+
+    shm = function()
+      return {
+        shm = {
+          store = ngx.var.session_shm_store or "oidc_sessions",
+          uselocking = (ngx.var.session_shm_uselocking or "off") == "true",
+          lock_exptime = tonumber(ngx.var.session_shm_lock_exptime) or 30,
+          lock_timeout = tonumber(ngx.var.session_shm_lock_timeout) or 5,
+          lock_step = tonumber(ngx.var.session_shm_lock_step) or 0.001,
+          lock_ratio = tonumber(ngx.var.session_shm_lock_ratio) or 2,
+          lock_max_step = tonumber(ngx.var.session_shm_lock_max_step) or 0.5,
+          store_size = ngx.var.session_shm_store_size or "5m",
+        }
+      }
+    end,
+
+    memcache = function()
+      return {
+        memcache = {
+          host = ngx.var.session_memcache_host or "memcached",
+          port = tonumber(ngx.var.session_memcache_port) or 11211,
+          connect_timeout = tonumber(ngx.var.session_memcache_connect_timeout) or 1000,
+          send_timeout = tonumber(ngx.var.session_memcache_send_timeout) or 1000,
+          read_timeout = tonumber(ngx.var.session_memcache_read_timeout) or 1000,
+          prefix = ngx.var.session_memcache_prefix or "oidc_sessions",
+          uselocking = (ngx.var.session_memcache_uselocking or "off") == "true",
+          spinlockwait = tonumber(ngx.var.session_memcache_spinlockwait) or 150,
+          maxlockwait = tonumber(ngx.var.session_memcache_maxlockwait) or 30,
+          pool_timeout = tonumber(ngx.var.session_memcache_pool_timeout) or 1000,
+          pool_size = tonumber(ngx.var.session_memcache_pool_size) or 10,
+        }
+      }
+    end,
+
+    dshm = function()
+      return {
+        dshm = {
+          region = ngx.var.session_dshm_region or "oidc_sessions",
+          connect_timeout = tonumber(ngx.var.session_dshm_connect_timeout) or 1000,
+          send_timeout = tonumber(ngx.var.session_dshm_send_timeout) or 1000,
+          read_timeout = tonumber(ngx.var.session_dshm_read_timeout) or 1000,
+          host = ngx.var.session_dshm_host or "hazelcast",
+          port = tonumber(ngx.var.session_dshm_port) or 4321,
+          pool_name = ngx.var.session_dshm_pool_name or "oidc_sessions",
+          pool_timeout = tonumber(ngx.var.session_dshm_pool_timeout) or 1000,
+          pool_size = tonumber(ngx.var.session_dshm_pool_size) or 10,
+          pool_backlog = tonumber(ngx.var.session_dshm_pool_backlog) or 10,
+        }
+      }
+    end,
+  }
+
+  local specific_config_fn = storage_configs[storage_type]
+  if specific_config_fn then
+    local specific_config = specific_config_fn()
+    for k, v in pairs(specific_config) do
+      config[k] = v
+    end
+  end
+
+  return config
+end
+
 
 return M

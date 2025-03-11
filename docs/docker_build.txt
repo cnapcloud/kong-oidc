@@ -1,0 +1,9 @@
+
+make build
+make push
+
+If a build error occurs like the following, 
+run docker system prune -a to clean up unused resources, then create a new Docker builder."
+----
+0.100 + luarocks install lua-ffi-zlib
+6.291 Warning: Failed searching manifest: Failed loading manifest for https://luarocks.org: Error loading file: [string "/var/cache/luarocks/https___luarocks.org/mani..."]:203814: main function has more than 65536 constants

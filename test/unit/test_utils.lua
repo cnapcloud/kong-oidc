@@ -1,8 +1,14 @@
-local utils = require("kong.plugins.oidc.utils")
 local lu = require("luaunit")
 
-TestUtils = require("test.unit.base_case"):extend()
+TestUtils = require("test.unit.mockable_case"):extend()
 
+function TestUtils:setUp()
+  TestUtils.super:setUp()
+end
+
+function TestUtils:tearDown()
+  TestUtils.super:tearDown()
+end
 
 function TestUtils:testRedirectUriPath()
   local ngx = {
@@ -15,6 +21,9 @@ function TestUtils:testRedirectUriPath()
       get_uri_args = function() return nil end
     }
   }
+ 
+  local utils = require("kong.plugins.oidc.utils")
+
   ngx.var.request_uri = "/path?some=stuff"
   lu.assertEquals(utils.get_redirect_uri(ngx), "/path/")
 
@@ -26,6 +35,8 @@ function TestUtils:testRedirectUriPath()
 end
 
 function TestUtils:testOptions()
+  local utils = require("kong.plugins.oidc.utils")
+
   local opts = utils.get_options({
     client_id = 1,
     client_secret = 2,
@@ -78,6 +89,7 @@ function TestUtils:testOptions()
 end
 
 function TestUtils:testCommonItem()
+  local utils = require("kong.plugins.oidc.utils")
   lu.assertFalse(utils.has_common_item(nil, "aud1"))
   lu.assertTrue(utils.has_common_item("aud1", "aud1"))
   lu.assertFalse(utils.has_common_item("aud1", "aud2"))
