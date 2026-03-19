@@ -1137,6 +1137,14 @@ local function openidc_authorization_response(opts, session)
 
   -- check that the state returned in the response against the session; prevents CSRF
   local state = session:get("state")
+  if state == nil then
+    -- No pending auth flow in session: back button after auth already completed, or stale /cb URL
+    -- Redirect gracefully to home instead of returning a 500 error
+    log(DEBUG, "no state in session for /cb request (likely back button after auth) - redirecting to /")
+    ngx.redirect("/")
+    ngx.exit(ngx.HTTP_MOVED_TEMPORARILY)
+    return nil, nil, "/", session
+  end
   if args.state ~= state then
     log_err = "state from argument: " .. (args.state and args.state or "nil") .. " does not match state restored from session: " .. (state and state or "nil")
     client_err = "state from argument does not match state restored from session"
