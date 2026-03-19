@@ -1246,9 +1246,13 @@ local function openidc_authorization_response(opts, session)
   end
 
   -- redirect to the URL that was accessed originally
+  -- use window.location.replace() instead of HTTP 302 so that /cb is not added to browser history
   local original_url = session:get("original_url")
   log(DEBUG, "OIDC Authorization Code Flow completed -> Redirecting to original URL (" .. original_url .. ")")
-  ngx.redirect(original_url)
+  local escaped_url = original_url:gsub("\\", "\\\\"):gsub('"', '\\"')
+  ngx.header["Content-Type"] = "text/html"
+  ngx.say('<!DOCTYPE html><html><head><script>window.location.replace("' .. escaped_url .. '")</script></head><body></body></html>')
+  ngx.exit(ngx.HTTP_OK)
   return nil, nil, original_url, session
 end
 
