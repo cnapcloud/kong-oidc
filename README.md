@@ -250,8 +250,3 @@ Extended from [revomatico/kong-oidc](https://github.com/revomatico/kong-oidc) wi
 - Added `Dockerfile-quick` (`make docker-build-quick`) for fast rebuilds during development
 - Integration tests now use the locally built image via docker-compose
 
----
-
-## Release Notes
-
-- **3.9.0-1** (2025-05-24) — Bump Kong to 3.9.0, lua-resty-oidc to 1.8.0. Updated tests. Added Makefile and Dockerfile.
