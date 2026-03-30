@@ -8,7 +8,6 @@ IMAGE_VERSION := 3.9.1
 help: ## Show this help.
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
 
-
 docker-build: ## Build the Docker image without using cache and load it into the local Docker registry.
 	docker build --no-cache --load -t $(IMAGE_REPOSITORY):$(IMAGE_VERSION) --progress=plain . 2>&1 | tee build.log
 	docker tag $(IMAGE_REPOSITORY):$(IMAGE_VERSION) $(IMAGE_REPOSITORY):latest
