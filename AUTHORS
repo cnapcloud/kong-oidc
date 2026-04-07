@@ -19,3 +19,6 @@ Trojan295 <trojan295@gmail.com>
 Tuomo Syrjanen <tuomo.syrjanen@nokia.com>
 Yoriyasu Yano <trojan295@gmail.com>
 Yuan Cheung <trojan295@gmail.com>
+
+Further improved by:
+Changje Kim <mirinus@gmail.com> — Keycloak compatibility fixes, session enhancements, and integration test infrastructure (see README.md for details)

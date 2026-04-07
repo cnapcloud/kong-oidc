@@ -5,6 +5,7 @@
 lua_install
 luacov.stats.out
 venv/
+.venv/
 bin/venv/
 **/__pycache__/
 build.log
