@@ -15,35 +15,44 @@ Implements OpenID Connect Authorization Code flow as a Kong plugin. Authenticate
 
 Groups are extracted from the token (default claim: `groups`) and set in `kong.ctx.shared.authenticated_groups`.
 
+A pre-built image is available on Docker Hub: [`cnapcloud/kong-oidc:3.9.1`](https://hub.docker.com/r/cnapcloud/kong-oidc)
+
 ---
 
-## Build & Test
+## Build
 
 ```shell
 # Build image
-IMAGE_ORG=<your-org>
-IMAGE_REPOSITORY=${IMAGE_ORG}/kong-oidc
-IMAGE_VERSION=3.9
-make image
+make docker-build
 
 # Quick rebuild after source changes
 make docker-build-quick
 
-# Run unit tests
-./bin/run-unit-tests.sh
+# Publish multi-arch image to Docker Hub
+make publish
+```
 
-# Run integration test environment (Kong + Keycloak)
-make build
-export IP=192.168.0.1
+## Test
+
+### Unit tests
+
+```shell
+make docker-build-quick
+make test
+```
+
+### Integration tests (Kong + Keycloak)
+
+```shell
+make docker-build-quick
+# host LAN IP — Kong container needs this to reach Keycloak
+export IP=<host-lan-ip>
 ./bin/build-env.sh
 # OIDC test:    http://localhost:8000/httpbin  (login: admin/password)
 # Kong Manager: http://localhost:8002
 
 # Teardown
 ./bin/teardown-env.sh
-
-# Push image
-make push
 ```
 
 ---
