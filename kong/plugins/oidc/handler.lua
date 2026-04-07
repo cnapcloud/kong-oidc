@@ -98,7 +98,7 @@ function make_oidc(oidcConfig)
     unauth_action = "deny"
   end
   local res, err, target_url, session = require("resty.openidc").authenticate(oidcConfig, ngx.var.request_uri, unauth_action)
-  local enc_id_token = session:get("enc_id_token")
+  local enc_id_token = session and session:get("enc_id_token")
 
   if err then
     if err == 'unauthorized request' then
