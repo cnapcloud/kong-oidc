@@ -1,5 +1,5 @@
 # 기존 Kong 이미지 기반
-FROM cnapcloud/kong-oidc:3.9
+FROM cnapcloud/kong-oidc:3.9.1
 
 # OIDC 플러그인 로컬 소스 경로
 ARG LOCAL_OIDC_SRC=./kong/plugins/oidc
