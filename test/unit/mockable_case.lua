@@ -40,6 +40,9 @@ function MockableCase:setUp()
   _G.ngx = self.mocked_ngx
 
   self.mocked_kong = {
+    router = {
+      get_service = function() return { id = "mock_service_id" } end
+    },
     client = {
       authenticate = function(consumer, credential)
         ngx.ctx.authenticated_consumer = consumer
@@ -58,7 +61,10 @@ function MockableCase:setUp()
       end
     },
     log = {
-      err = function(...) end
+      err = function(...) end,
+      info = function(...) end,
+      warn = function(...) end,
+      debug = function(...) end
     },
     ctx = {
       shared = {}
@@ -71,6 +77,14 @@ function MockableCase:setUp()
   package.loaded["resty.http"] = nil
   package.preload["resty.http"] = function()
     return {encode = function(...) return "encoded" end}
+  end
+
+  package.loaded["ngx.base64"] = nil
+  package.preload["ngx.base64"] = function()
+    return {
+      encode_base64url = function(s) return ngx.encode_base64(s) end,
+      decode_base64url = function(s) return ngx.decode_base64(s) end
+    }
   end
 
   self.cjson = package.loaded.cjson
