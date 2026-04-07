@@ -1,6 +1,6 @@
 #!/bin/bash
 (set -ex
- make build
+ make docker-build-quick
  make test
 )
 
