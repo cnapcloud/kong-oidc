@@ -1,9 +1,8 @@
-• PHONY: help
+.PHONY: help test
 
-IMAGE_ORG := cnapcloud
-IMAGE_REPOSITORY := ${IMAGE_ORG}/kong-oidc
-IMAGE_VERSION := 3.9.1
-# -$(shell git rev-parse --short=7 HEAD)
+IMAGE_ORG ?= cnapcloud
+IMAGE_REPOSITORY ?= ${IMAGE_ORG}/kong-oidc
+IMAGE_VERSION ?= 3.9.1
 
 help: ## Show this help.
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
@@ -27,7 +26,7 @@ publish: ##
 	$(MAKE) clean
 
 test: ## Run unit tests using the Docker image.
-	docker run --rm -v ./test/unit:/test/unit --entrypoint /test/unit/run.sh kong-oidc
+	docker run --rm -v ./test/unit:/test/unit --entrypoint /test/unit/run.sh  $(IMAGE_REPOSITORY):$(IMAGE_VERSION)-quick
 
 clean: ## Clean up Docker images and builder cache.
 	yes| docker builder prune
