@@ -37,7 +37,7 @@ services:
     image: redis
     command: ["redis-server", "--requirepass", "redis"]
     ports:
-      - 6389:6379
+      - 6379:6379
 
   # docker-compose run --rm kong kong migrations bootstrap (first)
   # docker-compose up kong
