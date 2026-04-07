@@ -87,7 +87,7 @@ kong:
     - redis
 ```
 
-> Full example: `test/integration/docker-compose.yaml`
+> Full example: `test/integration/docker-compose.yml`
 
 ---
 
