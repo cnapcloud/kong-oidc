@@ -4,11 +4,6 @@ export INTEGRATION_PATH=./test/integration
 . ${INTEGRATION_PATH}/_network_functions
 
 (set -e
-  if [[ -z "$IP" ]]; then
-    echo "Please set the IP var to your local IP address. Example: export IP=192.168.0.1"
-    exit 1
-  fi
-
   (set -x
     # Tear down environment if it is running
     docker-compose -f ${INTEGRATION_PATH}/docker-compose.yml down 
