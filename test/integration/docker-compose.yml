@@ -43,6 +43,10 @@ services:
   # docker-compose up kong
   kong:
     image: cnapcloud/kong-oidc${KONG_TAG}
+    volumes:
+      # Local sources override the plugin baked into the image; restart kong to apply changes
+      - ../../kong/plugins/oidc:/usr/local/share/lua/5.1/kong/plugins/oidc:ro
+      - ../../resty/openidc.lua:/usr/local/share/lua/5.1/resty/openidc.lua:ro
     ports:
       - 8000:8000
       - 8443:8443

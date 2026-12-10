@@ -25,9 +25,6 @@ A pre-built image is available on Docker Hub: [`cnapcloud/kong-oidc:3.9.1`](http
 # Build image
 make docker-build
 
-# Quick rebuild after source changes
-make docker-build-quick
-
 # Publish multi-arch image to Docker Hub
 make publish
 ```
@@ -36,15 +33,17 @@ make publish
 
 ### Unit tests
 
+Runs in the published image with local sources mounted (no rebuild needed after source changes).
+
 ```shell
-make docker-build-quick
 make test
 ```
 
 ### Integration tests (Kong + Keycloak)
 
+Local sources are mounted into the Kong container; after source changes run `docker-compose -f test/integration/docker-compose.yml restart kong`.
+
 ```shell
-make docker-build-quick
 # host LAN IP — Kong container needs this to reach Keycloak
 export IP=<host-lan-ip>
 ./bin/build-env.sh
@@ -230,7 +229,7 @@ KONG_X_SESSION_DSHM_REGION=oidc_sessions         # default
 
 ## What We Changed and Why
 
-Fixes and enhancements made while testing against Keycloak 26.5.
+Fixes and enhancements made while testing against Keycloak 25.0.6
 
 ### kong/plugins/oidc
 

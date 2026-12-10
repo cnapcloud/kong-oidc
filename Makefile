@@ -11,9 +11,6 @@ docker-build: ## Build the Docker image without using cache and load it into the
 	docker build --no-cache --load -t $(IMAGE_REPOSITORY):$(IMAGE_VERSION) --progress=plain . 2>&1 | tee build.log
 	docker tag $(IMAGE_REPOSITORY):$(IMAGE_VERSION) $(IMAGE_REPOSITORY):latest
 	
-docker-build-quick: ## Build the Docker image without using cache and load it into the local Docker registry, but with a quicker build process.
-	docker build -f Dockerfile-quick --no-cache --load -t $(IMAGE_REPOSITORY):$(IMAGE_VERSION)-quick --progress=plain . 2>&1 | tee build.log
-
 publish: ##
 	BUILDX_NO_DEFAULT_ATTESTATIONS=1 && \
 	DOCKER_BUILDKIT=1 && \
@@ -25,8 +22,14 @@ publish: ##
 	--push --progress=plain . 2>&1 | tee build.log
 	$(MAKE) clean
 
-test: ## Run unit tests using the Docker image.
-	docker run --rm -v ./test/unit:/test/unit --entrypoint /test/unit/run.sh  $(IMAGE_REPOSITORY):$(IMAGE_VERSION)-quick
+LUA_BASE_DIR ?= /usr/local/share/lua/5.1
+
+test: ## Run unit tests using the Docker image, with local sources mounted.
+	docker run --rm \
+		-v ./kong/plugins/oidc:$(LUA_BASE_DIR)/kong/plugins/oidc:ro \
+		-v ./resty/openidc.lua:$(LUA_BASE_DIR)/resty/openidc.lua:ro \
+		-v ./test/unit:/test/unit \
+		--entrypoint /test/unit/run.sh $(IMAGE_REPOSITORY):$(IMAGE_VERSION)
 
 clean: ## Clean up Docker images and builder cache.
 	yes| docker builder prune
